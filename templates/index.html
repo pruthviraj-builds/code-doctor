@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Code Doctor — Static & AI-assisted code analyzer with persistent snippet library, rule manager, and history.">
+  <title>Code Doctor · Code Analyzer</title>
+  <link rel="icon" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/script.js"></script>
+</head>
+<body data-db="{{ db_backend }}" data-ai="{{ '1' if ai_configured else '0' }}" data-demo="{{ '1' if demo_enabled else '0' }}">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbol-store" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.4A8.7 8.7 0 0 1 10.6 3.5a8.7 8.7 0 1 0 9.9 9.9Z"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5.5" width="20" height="13" rx="2"/><path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 12.5h.01M9.5 12.5h.01M13 12.5h.01M16.5 12.5h.01M8.5 15.5h7"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M13.5 5l-3 14"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m8.5 12 2.4 2.4 4.8-4.8"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" height="12" width="11" rx="2"/><path d="M15 6V5a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 0 4 5v8.5A1.5 1.5 0 0 0 5.5 15H6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 16v2.5A2 2 0 0 0 6 20.5h12a2 2 0 0 0 2-2V16M12 15V4m-4.5 4.5L12 4l4.5 4.5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-sample" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9.5 13l-2 2 2 2m5-4 2 2-2 2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.7M6 6.5l1 12.2a1.8 1.8 0 0 0 1.8 1.8h6.4a1.8 1.8 0 0 0 1.8-1.8l1-12.2"/></symbol>
+    <symbol id="i-run" viewBox="0 0 24 24"><path d="M7.5 5.4A1 1 0 0 1 9 4.5l10.2 6.6a1 1 0 0 1 0 1.7L9 19.5a1 1 0 0 1-1.5-.9Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.5V6m6-3.5V6M9 18v3.5m6-3.5v3.5M2.5 9H6m-3.5 6H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.5 4.4a1.75 1.75 0 0 1 3 0l7.4 13a1.75 1.75 0 0 1-1.5 2.6H4.6a1.75 1.75 0 0 1-1.5-2.6l7.4-13ZM12 9.5v4m0 3.2h.01"/></symbol>
+    <symbol id="i-idea" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5V16M12 7.6h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M6.5 17.5l11-11"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><path d="M3.5 5v5h5M4.3 10.2A8.5 8.5 0 1 1 6 17.4M12 7.5v4.5l3 1.8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3ZM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M8 7H4v10h4M16 7h4v10h-4M12 4v16"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 16l4-4-4-4M14 12H4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M7 16v-5m5 5V6m5 10v-3"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="wrap navbar">
+      <a href="#analyzer" class="brand">
+        <img src="/static/mark.svg" alt="" width="26" height="26">
+        <span>Code Doctor</span>
+        <span class="brand-tag" id="dbBadge">{{ "PostgreSQL" if db_backend == "postgresql" else "SQLite" }}</span>
+      </a>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#analyzer" aria-current="page">Analyzer</a>
+        <a href="#snippets">Snippets</a>
+        <a href="#history">History</a>
+        <a href="#rules">Rules</a>
+        <a href="#about">About</a>
+      </nav>
+      <div class="tools">
+        <button class="flat" id="shortcuts" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><svg class="icon i-keyboard" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Shortcuts</span></button>
+        <button class="icon-button" id="theme" title="Switch to light mode" aria-label="Switch to light mode"><svg class="icon i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon i-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <span class="vline"></span>
+        <button class="outline account-btn" id="accountBtn" aria-label="Account">
+          <svg class="icon i-user" aria-hidden="true"><use href="#i-user"/></svg>
+          <span id="accountLabel">Sign in</span>
+        </button>
+        <button class="icon-button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon i-menu" aria-hidden="true"><use href="#i-menu"/></svg><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div class="intro-copy">
+        <h1 id="pageTitle">Code Analyzer</h1>
+        <p id="tagline">Static pattern rules, Python AST inspection, and optional Groq AI review.</p>
+      </div>
+      <div class="intro-meta">
+        <span class="meta-pill" id="aiStatusPill"><svg class="icon i-ai"><use href="#i-ai"/></svg><span id="aiStatusText">{{ "Groq AI Ready" if ai_configured else "Static + AST Mode" }}</span></span>
+        <span class="key-hint"><kbd class="mod">Ctrl</kbd><span class="key-sep">+</span><kbd>Enter</kbd> to run</span>
+      </div>
+    </div>
+
+    <!-- ANALYZER -->
+    <section id="analyzer" aria-label="Analyzer workspace">
+      <div class="workspace">
+        <section class="panel editor" aria-labelledby="editorTitle">
+          <div class="panel-head">
+            <div class="editor-head-left">
+              <h2 id="editorTitle"><svg class="icon i-code" aria-hidden="true"><use href="#i-code"/></svg>Editor</h2>
+              <span class="linked-chip" id="linkedChip" hidden>
+                <span id="linkedName"></span>
+                <button type="button" id="unlinkSnippet" title="Detach from snippet" aria-label="Detach from snippet"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </span>
+            </div>
+            <div class="tools">
+              <div class="language">
+                <svg aria-hidden="true" viewBox="0 0 32 32" id="pythonIcon">
+                  <path fill="#4b8bbe" fill-rule="evenodd" d="M16 1C9 1 9 4 9 5v4h8v1H6c-5 0-5 4-5 7s1 6 6 6h1v-4c0-3 2-5 5-5h7c2 0 3-2 3-4V5c0-2-2-4-7-4ZM13 4a1.3 1.3 0 1 1-.1 0Z"/>
+                  <path fill="#ffd43b" transform="rotate(180 16 16)" fill-rule="evenodd" d="M16 1C9 1 9 4 9 5v4h8v1H6c-5 0-5 4-5 7s1 6 6 6h1v-4c0-3 2-5 5-5h7c2 0 3-2 3-4V5c0-2-2-4-7-4ZM13 4a1.3 1.3 0 1 1-.1 0Z"/>
+                </svg>
+                <span id="langIcon" hidden></span>
+                <select id="language" aria-label="Programming language">
+                  <option>Python</option><option>JavaScript</option><option>Java</option>
+                  <option>C++</option><option>HTML</option><option>CSS</option>
+                </select>
+                <svg class="icon i-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </div>
+              <span class="vline"></span>
+              <button class="icon-button" id="copy" title="Copy code" aria-label="Copy code"><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg></button>
+              <button class="icon-button" id="expand" title="Expand editor" aria-label="Expand editor" aria-pressed="false"><svg class="icon i-expand" aria-hidden="true"><use href="#i-expand"/></svg><svg class="icon i-collapse" aria-hidden="true"><use href="#i-collapse"/></svg></button>
+            </div>
+          </div>
+          <div class="editing-area" id="dropZone">
+            <div id="gutter" aria-hidden="true"></div>
+            <div class="text-layer">
+              <pre id="highlight" aria-hidden="true"></pre>
+              <textarea id="codeInput" aria-label="Source code" placeholder="Paste or type source code here…" autocomplete="off" autocapitalize="off" spellcheck="false" wrap="off"></textarea>
+            </div>
+          </div>
+          <div class="status">
+            <span id="lineCount"></span><span class="dot">·</span><span id="charCount"></span>
+            <span class="status-right">
+              <span class="encoding">UTF-8</span>
+              <span class="dot">·</span>
+              <span id="position">Ln 1, Col 1</span>
+            </span>
+          </div>
+          <div class="actions">
+            <input type="file" id="fileInput" accept=".js,.py,.java,.cpp,.html,.css" hidden>
+            <button id="upload" class="outline"><svg class="icon i-upload" aria-hidden="true"><use href="#i-upload"/></svg>Upload</button>
+            <button id="saveSnippetBtn" class="flat" title="Save snippet to database"><svg class="icon i-save" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
+            <button id="sample" class="flat"><svg class="icon i-sample" aria-hidden="true"><use href="#i-sample"/></svg>Sample</button>
+            <button id="clear" class="flat"><svg class="icon i-trash" aria-hidden="true"><use href="#i-trash"/></svg>Clear</button>
+            <div class="run-group">
+              <button id="aiAnalyzeBtn" class="outline" title="Run static checks plus Groq AI review"><svg class="icon i-ai" aria-hidden="true"><use href="#i-ai"/></svg>AI Review</button>
+              <button id="analyzeButton" class="primary"><svg class="icon i-run" aria-hidden="true"><use href="#i-run"/></svg>Analyze</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel results" id="result" aria-labelledby="resultTitle">
+          <div class="panel-head">
+            <h2 id="resultTitle"><svg class="icon i-activity" aria-hidden="true"><use href="#i-activity"/></svg>Diagnostics</h2>
+            <div class="diag-right">
+              <a id="printReportLink" class="icon-button" href="#" target="_blank" rel="noopener" title="Open printable report" aria-label="Open printable report" hidden><svg class="icon i-print" aria-hidden="true"><use href="#i-print"/></svg></a>
+              <span class="score-text">Score <strong id="score">—</strong><span class="score-denom">/100</span></span>
+            </div>
+          </div>
+          <div class="score-meter" aria-hidden="true"><div class="score-fill"></div></div>
+          <div class="empty" id="empty">
+            <img class="illustration" src="/static/inspect.svg" width="120" height="88" alt="">
+            <h3>No analysis yet</h3>
+            <p>Click Analyze for local static/AST checks, or AI Review for deeper Groq-assisted feedback.</p>
+          </div>
+          <div id="report" hidden>
+            <div class="summary">
+              <div class="summary-left">
+                <strong id="reportTitle"></strong>
+                <span class="engine-badge" id="engineBadge" hidden></span>
+              </div>
+              <button id="how" class="text-button">Scoring rubric</button>
+            </div>
+            <div class="ai-banner warn" id="aiErrorBox" hidden></div>
+            <div class="ai-banner info" id="aiSummaryBox" hidden>
+              <strong>AI Review Summary</strong>
+              <p id="aiSummaryText"></p>
+            </div>
+            <ul id="issuesList"></ul>
+          </div>
+          <div class="stats">
+            <div class="error"><svg class="icon i-error" aria-hidden="true"><use href="#i-error"/></svg><span>Errors</span><strong id="errors">—</strong></div>
+            <div class="warning"><svg class="icon i-warning" aria-hidden="true"><use href="#i-warning"/></svg><span>Warnings</span><strong id="warnings">—</strong></div>
+            <div class="idea"><svg class="icon i-idea" aria-hidden="true"><use href="#i-idea"/></svg><span>Suggestions</span><strong id="suggestions">—</strong></div>
+          </div>
+        </section>
+      </div>
+      <div class="underbar">
+        <span id="privacyNote"><svg class="icon i-lock" aria-hidden="true"><use href="#i-lock"/></svg>Local checks never execute code. AI Review sends only the snippet to Groq when clicked.</span>
+        <span class="underbar-meta">Max 100 KB · 5,000 lines</span>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="panel page" hidden>
+      <div id="dashboardLocked" class="auth-gate" hidden>
+        <svg class="icon i-chart" aria-hidden="true"><use href="#i-chart"/></svg>
+        <h2>Sign in to view your analytics</h2>
+        <p>Track score trends, recurring bugs, language breakdowns, and resolved findings across your saved runs.</p>
+        <div class="page-actions">
+          <button class="primary js-open-auth">Sign in / Register</button>
+          <button class="outline js-demo-login">Try Demo Account</button>
+        </div>
+      </div>
+      <div id="dashboardContent" hidden>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Saved Snippets</span><strong id="kpiSnippets">0</strong><small>Stored in database</small></div>
+          <div class="kpi-card"><span>Total Analyses</span><strong id="kpiAnalyses">0</strong><small id="kpiAiSub">0 AI-assisted</small></div>
+          <div class="kpi-card"><span>Average Score</span><strong id="kpiAvg">—</strong><small>Out of 100</small></div>
+          <div class="kpi-card"><span>Findings Tracked</span><strong id="kpiResolved">0</strong><small id="kpiOpenSub">0 open issues</small></div>
+        </div>
+        <div class="dash-grid">
+          <div class="subcard">
+            <h3>Score trend (last 10 runs)</h3>
+            <div id="trendChart" class="trend-chart"></div>
+          </div>
+          <div class="subcard">
+            <h3>Performance by language</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Language</th><th>Runs</th><th>Avg Score</th><th>Issues</th></tr></thead>
+                <tbody id="langTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="dash-grid">
+          <div class="subcard">
+            <h3>Most frequent findings</h3>
+            <ul id="topIssuesList" class="mini-list"></ul>
+          </div>
+          <div class="subcard">
+            <div class="summary"><h3>Recent analyses</h3><a href="#history" class="text-button">View all</a></div>
+            <ul id="recentRunsList" class="mini-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SNIPPETS (CRUD) -->
+    <section id="snippets" class="panel page" hidden>
+      <div id="snippetsLocked" class="auth-gate" hidden>
+        <svg class="icon i-code" aria-hidden="true"><use href="#i-code"/></svg>
+        <h2>Sign in to manage saved snippets</h2>
+        <p>Create, search, edit, organize, and delete code snippets stored permanently in the database.</p>
+        <div class="page-actions">
+          <button class="primary js-open-auth">Sign in / Register</button>
+          <button class="outline js-demo-login">Try Demo Account</button>
+        </div>
+      </div>
+      <div id="snippetsContent" hidden>
+        <div class="toolbar-row">
+          <input type="search" id="snippetSearch" class="input" placeholder="Search title, category, or code…">
+          <select id="snippetLangFilter" class="input select-plain" aria-label="Filter snippets by language">
+            <option value="">All languages</option>
+          </select>
+          <button class="primary" id="newSnippetBtn"><svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg>New snippet</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Title</th><th>Language</th><th>Category</th><th>Size</th><th>Runs</th><th>Updated</th><th class="col-actions">Actions</th></tr>
+            </thead>
+            <tbody id="snippetsTableBody"></tbody>
+          </table>
+        </div>
+        <p class="empty-inline" id="noSnippets" hidden>No saved snippets match your filter. Click <strong>New snippet</strong> or save from the Analyzer.</p>
+      </div>
+    </section>
+
+    <!-- HISTORY (CRUD + COMPARE) -->
+    <section id="history" class="panel page" hidden>
+      <div id="historyLocked" class="auth-gate" hidden>
+        <svg class="icon i-time" aria-hidden="true"><use href="#i-time"/></svg>
+        <h2>Sign in to view permanent history</h2>
+        <p>Review past static and AI analyses, compare any two runs side-by-side, export printable reports, or delete old entries.</p>
+        <div class="page-actions">
+          <button class="primary js-open-auth">Sign in / Register</button>
+          <button class="outline js-demo-login">Try Demo Account</button>
+        </div>
+      </div>
+      <div id="historyContent" hidden>
+        <div class="toolbar-row">
+          <input type="search" id="historySearch" class="input" placeholder="Search history title, notes, or code…">
+          <select id="historyLangFilter" class="input select-plain" aria-label="Filter history by language">
+            <option value="">All languages</option>
+          </select>
+          <select id="historyEngineFilter" class="input select-plain" aria-label="Filter history by engine">
+            <option value="">All engines</option>
+            <option value="static">Static / AST</option>
+            <option value="hybrid">Hybrid (AI)</option>
+          </select>
+          <button class="outline" id="compareBtn" disabled><svg class="icon i-compare" aria-hidden="true"><use href="#i-compare"/></svg>Compare (0/2)</button>
+          <button class="flat" id="clearHistory"><svg class="icon i-trash" aria-hidden="true"><use href="#i-trash"/></svg>Clear all</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th class="col-check"></th><th>Title</th><th>Language</th><th>Engine</th><th>Score</th><th>Issues</th><th>Analyzed</th><th class="col-actions">Actions</th></tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+        <p class="empty-inline" id="noHistory" hidden>No analysis runs match your filter. Run a check in the <a href="#analyzer">Analyzer</a>.</p>
+      </div>
+    </section>
+
+    <!-- RULES (CRUD) -->
+    <section id="rules" class="panel page" hidden>
+      <div class="toolbar-row">
+        <select id="ruleScopeFilter" class="input select-plain" aria-label="Filter rules by scope">
+          <option value="all">All rules</option>
+          <option value="builtin">Built-in</option>
+          <option value="custom">Custom</option>
+        </select>
+        <select id="ruleLangFilter" class="input select-plain" aria-label="Filter rules by language">
+          <option value="">All languages</option>
+          <option value="All Languages">Global only</option>
+        </select>
+        <button class="primary" id="newRuleBtn"><svg class="icon i-plus" aria-hidden="true"><use href="#i-plus"/></svg>New custom rule</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Rule</th><th>Language</th><th>Engine</th><th>Severity</th><th>Pts</th><th>Status</th><th class="col-actions">Actions</th></tr>
+          </thead>
+          <tbody id="rulesTableBody"></tbody>
+        </table>
+      </div>
+      <p class="empty-inline" id="noRules" hidden>No rules match your filter.</p>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="panel page" hidden>
+      <div class="page-grid">
+        <div>
+          <h2><svg class="icon i-activity" aria-hidden="true"><use href="#i-activity"/></svg>About Code Doctor</h2>
+          <p>Code Doctor is a web-based static and AI-assisted code quality analyzer built for learners and code reviews. It combines database-managed pattern rules, real Python <code>ast</code> parsing, and optional Groq AI review without ever executing user code.</p>
+          <p class="callout">Automated rules and AI suggestions assist human review — they can miss bugs or flag valid code. Always verify behavior with compilers, linters, and automated tests.</p>
+        </div>
+        <div class="spec-list">
+          <div class="spec-row"><span>Backend</span><strong>Python Flask + SQLAlchemy</strong></div>
+          <div class="spec-row"><span>Active Database</span><strong id="aboutDb">{{ "PostgreSQL (cloud)" if db_backend == "postgresql" else "SQLite (local file)" }}</strong></div>
+          <div class="spec-row"><span>Python Engine</span><strong>Real stdlib AST + Regex Rules</strong></div>
+          <div class="spec-row"><span>Groq AI Review</span><strong id="aboutAi">{{ "Configured via .env" if ai_configured else "Not configured (optional)" }}</strong></div>
+          <div class="spec-row"><span>Security</span><strong>Hashed passwords · Server-side API key</strong></div>
+        </div>
+      </div>
+
+      <h3>Scoring rubric</h3>
+      <p>Every check starts at 100 and deducts penalty points per finding (configurable on custom rules), floored at zero:</p>
+      <div class="rubric">
+        <div class="rubric-row error"><svg class="icon i-error" aria-hidden="true"><use href="#i-error"/></svg><span>Error</span><strong>−15 pts</strong></div>
+        <div class="rubric-row warning"><svg class="icon i-warning" aria-hidden="true"><use href="#i-warning"/></svg><span>Warning</span><strong>−5 pts</strong></div>
+        <div class="rubric-row idea"><svg class="icon i-idea" aria-hidden="true"><use href="#i-idea"/></svg><span>Suggestion</span><strong>−2 pts</strong></div>
+      </div>
+
+      <h3>Privacy &amp; data storage</h3>
+      <p>Signed-in accounts store snippets, analyses, findings, and custom rules in the active SQL database ({{ "PostgreSQL" if db_backend == "postgresql" else "SQLite" }}) so records persist across refreshes and restarts. Clicking <strong>AI Review</strong> sends only that snippet to the Groq API over HTTPS via the backend server — avoid pasting passwords or secret keys.</p>
+      <div class="page-actions">
+        <a class="primary" href="#analyzer">Open analyzer</a>
+        <a class="outline" href="#dashboard">Open dashboard</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Generic Confirm / Shortcuts Dialog -->
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="summary">
+      <h2 id="dialogTitle"></h2>
+      <button id="closeDialog" class="icon-button" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="dialogBody"></div>
+    <div id="confirmActions" class="page-actions">
+      <button class="outline" id="cancel">Cancel</button>
+      <button class="primary" id="confirm">Continue</button>
+    </div>
+  </dialog>
+
+  <!-- Auth Dialog -->
+  <dialog id="authDialog" aria-labelledby="authTitle">
+    <div class="summary">
+      <h2 id="authTitle">Sign in to Code Doctor</h2>
+      <button class="icon-button js-close-dialog" data-target="authDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="tab-bar">
+      <button type="button" class="tab active" id="tabLogin">Sign in</button>
+      <button type="button" class="tab" id="tabRegister">Create account</button>
+    </div>
+    <form id="authForm" class="form-stack" novalidate>
+      <div class="field" id="nameField" hidden>
+        <label for="authName">Full name</label>
+        <input type="text" id="authName" class="input" placeholder="e.g. Rohan Patil" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" class="input" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" class="input" placeholder="Minimum 8 characters" autocomplete="current-password" required>
+      </div>
+      <div class="form-error" id="authError" hidden></div>
+      <button type="submit" class="primary full" id="authSubmit">Sign in</button>
+    </form>
+    <div id="demoWrap" class="demo-box" {{ "" if demo_enabled else "hidden" }}>
+      <p>Exploring for evaluation or viva?</p>
+      <button type="button" class="outline full js-demo-login">Continue with Demo Account</button>
+    </div>
+  </dialog>
+
+  <!-- Account Dialog -->
+  <dialog id="accountDialog" aria-labelledby="accountTitle">
+    <div class="summary">
+      <h2 id="accountTitle">Account</h2>
+      <button class="icon-button js-close-dialog" data-target="accountDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="account-meta">
+      <strong id="acctName"></strong>
+      <span id="acctEmail"></span>
+      <span class="badge-pill" id="acctDemoBadge" hidden>Demo Workspace</span>
+    </div>
+    <div class="page-actions" style="justify-content:flex-end">
+      <button class="outline js-close-dialog" data-target="accountDialog">Close</button>
+      <button class="primary" id="logoutBtn"><svg class="icon i-logout" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>
+    </div>
+  </dialog>
+
+  <!-- Snippet Create/Edit Dialog -->
+  <dialog id="snippetDialog" class="dialog-wide" aria-labelledby="snippetDialogTitle">
+    <div class="summary">
+      <h2 id="snippetDialogTitle">New snippet</h2>
+      <button class="icon-button js-close-dialog" data-target="snippetDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="snippetForm" class="form-stack">
+      <input type="hidden" id="snipId">
+      <div class="field-row">
+        <div class="field">
+          <label for="snipTitle">Title</label>
+          <input type="text" id="snipTitle" class="input" maxlength="120" required placeholder="e.g. Average Helper">
+        </div>
+        <div class="field">
+          <label for="snipLang">Language</label>
+          <select id="snipLang" class="input"></select>
+        </div>
+        <div class="field">
+          <label for="snipCategory">Category</label>
+          <input type="text" id="snipCategory" class="input" maxlength="40" placeholder="Assignment / Lab / Web UI">
+        </div>
+      </div>
+      <div class="field">
+        <label for="snipDesc">Description (optional)</label>
+        <input type="text" id="snipDesc" class="input" maxlength="400" placeholder="Brief note about what this snippet does">
+      </div>
+      <div class="field">
+        <label for="snipCode">Source code</label>
+        <textarea id="snipCode" class="input code-textarea" rows="10" required spellcheck="false"></textarea>
+      </div>
+      <div class="form-error" id="snippetError" hidden></div>
+      <div class="page-actions" style="justify-content:flex-end">
+        <button type="button" class="outline js-close-dialog" data-target="snippetDialog">Cancel</button>
+        <button type="submit" class="primary" id="snipSubmit">Save snippet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Rule Create/Edit Dialog -->
+  <dialog id="ruleDialog" class="dialog-wide" aria-labelledby="ruleDialogTitle">
+    <div class="summary">
+      <h2 id="ruleDialogTitle">New custom rule</h2>
+      <button class="icon-button js-close-dialog" data-target="ruleDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="ruleForm" class="form-stack">
+      <input type="hidden" id="ruleId">
+      <div class="field-row">
+        <div class="field">
+          <label for="ruleTitle">Title</label>
+          <input type="text" id="ruleTitle" class="input" maxlength="100" required placeholder="e.g. Avoid print() in prod">
+        </div>
+        <div class="field">
+          <label for="ruleLang">Language</label>
+          <select id="ruleLang" class="input"><option value="All Languages">All Languages</option></select>
+        </div>
+        <div class="field">
+          <label for="ruleSeverity">Severity</label>
+          <select id="ruleSeverity" class="input">
+            <option value="idea">Suggestion</option>
+            <option value="warning" selected>Warning</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
+        <div class="field field-sm">
+          <label for="rulePenalty">Penalty</label>
+          <input type="number" id="rulePenalty" class="input" min="0" max="50" value="5">
+        </div>
+      </div>
+      <div class="field">
+        <label for="rulePattern">Regex pattern (matched per line)</label>
+        <input type="text" id="rulePattern" class="input mono-input" maxlength="240" required placeholder="e.g. \bconsole\.log\s*\(">
+      </div>
+      <div class="field">
+        <label for="ruleMessage">Message shown to user</label>
+        <input type="text" id="ruleMessage" class="input" maxlength="320" required placeholder="Explain why this pattern should be reviewed or changed">
+      </div>
+      <div class="tester-box">
+        <div class="summary">
+          <label for="ruleSample">Test pattern (optional)</label>
+          <button type="button" class="outline btn-sm" id="testRuleBtn">Test regex</button>
+        </div>
+        <textarea id="ruleSample" class="input code-textarea" rows="3" placeholder="Paste sample lines here to verify matches…"></textarea>
+        <div id="ruleTestResult" class="tester-result"></div>
+      </div>
+      <div class="form-error" id="ruleError" hidden></div>
+      <div class="page-actions" style="justify-content:flex-end">
+        <button type="button" class="outline js-close-dialog" data-target="ruleDialog">Cancel</button>
+        <button type="submit" class="primary" id="ruleSubmit">Save rule</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Analysis Note Edit Dialog -->
+  <dialog id="noteDialog" aria-labelledby="noteDialogTitle">
+    <div class="summary">
+      <h2 id="noteDialogTitle">Edit analysis details</h2>
+      <button class="icon-button js-close-dialog" data-target="noteDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="noteForm" class="form-stack">
+      <input type="hidden" id="noteAnalysisId">
+      <div class="field">
+        <label for="noteTitle">Title</label>
+        <input type="text" id="noteTitle" class="input" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="noteBody">Reviewer notes</label>
+        <textarea id="noteBody" class="input" rows="4" maxlength="600" placeholder="Add observations, fixes applied, or viva notes…"></textarea>
+      </div>
+      <div class="form-error" id="noteError" hidden></div>
+      <div class="page-actions" style="justify-content:flex-end">
+        <button type="button" class="outline js-close-dialog" data-target="noteDialog">Cancel</button>
+        <button type="submit" class="primary">Update</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Compare Dialog -->
+  <dialog id="compareDialog" class="dialog-xl" aria-labelledby="compareTitle">
+    <div class="summary">
+      <h2 id="compareTitle">Compare analyses</h2>
+      <button class="icon-button js-close-dialog" data-target="compareDialog" aria-label="Close"><svg class="icon i-close" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="compareSummary" class="compare-grid"></div>
+    <h3>Unified code diff</h3>
+    <pre id="compareDiff" class="diff-view"></pre>
+    <div class="page-actions" style="justify-content:flex-end">
+      <button class="outline js-close-dialog" data-target="compareDialog">Close</button>
+    </div>
+  </dialog>
+
+  <div id="notice" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="spoken" aria-live="polite"></div>
+</body>
+</html>
