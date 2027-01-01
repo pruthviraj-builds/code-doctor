@@ -4,4 +4,4 @@ SQLAlchemy>=2.0,<3.0
 python-dotenv>=1.0,<2.0
 requests>=2.31,<3.0
 gunicorn>=22.0; platform_system != "Windows"
-psycopg2-binary>=2.9.10; platform_system != "Windows"
+psycopg[binary]>=3.2; platform_system != "Windows"
